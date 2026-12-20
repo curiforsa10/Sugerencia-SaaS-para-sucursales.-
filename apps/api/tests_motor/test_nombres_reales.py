@@ -77,6 +77,7 @@ CRUDOS = [
     ("Vigentes Ford/Vigentes ford curifor_20260928_resultado.xlsx", ("vigentes_ford",)),
     ("stock/STOCK_BODEGAS_CURIFOR.xlsx", ("stock_bodegas",)),
     ("stock/stock_frontera.xlsx", ("stock_bodegas_frontera",)),
+    ("stock/stock_autopartes.xlsx", ("stock_autopartes",)),
 ]
 
 # La carpeta de Data BI trae seguimientos y produccion post-venta que NO son del
@@ -117,7 +118,7 @@ def _xlsx(ruta: Path, cabeceras: list) -> None:
 
 @pytest.fixture
 def carpetas(tmp_path, monkeypatch):
-    """Las dos carpetas del .env, dentro de un OneDrive de mentira, con los 58
+    """Las dos carpetas del .env, dentro de un OneDrive de mentira, con los 59
     nombres. Cada archivo con una fecha distinta, para que el ganador por fecha no
     dependa del orden en que el sistema entrega los archivos."""
     import os
@@ -166,9 +167,9 @@ def _asignacion_de_hoy(crudos: Path, databi: Path) -> dict[Path, object]:
     return salida
 
 
-def test_son_los_58_nombres_del_escaneo():
-    assert len(CRUDOS) == 37 and len(DATABI) == 21
-    assert len({r for r, _ in CRUDOS}) == 37 and len({r for r, _ in DATABI}) == 21
+def test_son_los_59_nombres_del_escaneo():
+    assert len(CRUDOS) == 38 and len(DATABI) == 21
+    assert len({r for r, _ in CRUDOS}) == 38 and len({r for r, _ in DATABI}) == 21
 
 
 def test_cada_archivo_real_va_a_la_fuente_que_le_toca_hoy(carpetas):
@@ -204,12 +205,12 @@ def test_la_semilla_elige_lo_mismo_que_el_env(carpetas, monkeypatch):
         assert [x.ruta for x in b.candidatos] == [x.ruta for x in a.candidatos], clave
         assert [x.ruta for x in b.elegidos] == [x.ruta for x in a.elegidos], clave
         assert b.hecho == a.hecho, clave
-    # Las 13 que se leen tienen archivo; de las 4 que solo se reconocen, hoy hay
+    # Las 14 que se leen tienen archivo; de las 4 que solo se reconocen, hoy hay
     # pautas y listas de proveedor, pero no la salida de WINGS ni la de sucursales.
     assert {c for c, e in env.items() if e.hecho == "falta"} == {"lista_new_wings", "dim_sucursal"}
     comparacion = cf.comparar(env, plataforma, HOY)
     lee = cf.claves_que_se_leen()
-    assert len(lee) == 13
+    assert len(lee) == 14
     assert all(comparacion[c]["resultado"] == "coincide" for c in lee)
 
 
@@ -227,7 +228,7 @@ def test_la_semilla_es_la_de_la_especificacion(carpetas):
     # Nada de la ruta absoluta con el usuario de Windows.
     assert str(carpetas[0]) not in str(cfg)
 
-    for clave in ("stock_bodegas", "stock_bodegas_frontera"):
+    for clave in ("stock_bodegas", "stock_bodegas_frontera", "stock_autopartes"):
         assert fuentes_[clave]["ubicaciones"] == [
             {"carpeta": "bases_de_datos", "subcarpeta": "", "recursiva": True},
             {"carpeta": "databi_datos", "subcarpeta": "", "recursiva": False},
@@ -239,7 +240,7 @@ def test_la_semilla_es_la_de_la_especificacion(carpetas):
 
     plazos = {c: (f["frecuencia_dias"], f["al_vencer"]) for c, f in fuentes_.items()}
     assert plazos["stock_bodegas"] == plazos["stock_bodegas_frontera"] == (2, "frena")
-    assert plazos["seguimiento_curifor_nacional"] == (2, "frena")
+    assert plazos["seguimiento_curifor_nacional"] == plazos["stock_autopartes"] == (2, "frena")
     assert plazos["seguimiento_curifor_importado"] == plazos["seguimiento_frontera"] == (7, "frena")
     assert plazos["mix_reemplazos"] == plazos["catalogo"] == (120, "frena")
     assert plazos["ventas_frontera"] == (35, "avisa")
@@ -249,16 +250,18 @@ def test_la_semilla_es_la_de_la_especificacion(carpetas):
 
     obligatorias = {c for c, f in fuentes_.items() if f["obligatoria"]}
     assert obligatorias == {
-        "stock_bodegas", "stock_bodegas_frontera", "ventas", "seguimiento_curifor_nacional",
+        "stock_bodegas", "stock_bodegas_frontera", "stock_autopartes", "ventas",
+        "seguimiento_curifor_nacional",
         "seguimiento_curifor_importado", "seguimiento_frontera", "mix_reemplazos", "catalogo"}
 
     cat = cfg["catalogo"]
     assert {c for c, d in cat.items() if d["requerida"]} == {
-        "stock_bodegas", "stock_bodegas_frontera", "ventas"}
+        "stock_bodegas", "stock_bodegas_frontera", "stock_autopartes", "ventas"}
     assert {c for c, d in cat.items() if d["uso"] == "reconoce"} == {
         "lista_new_wings", "precios_proveedor", "dim_sucursal", "pautas_mantencion"}
     assert {c for c, d in cat.items() if d["frecuencia_max"]} == {
-        "stock_bodegas", "stock_bodegas_frontera", "seguimiento_curifor_nacional"}
+        "stock_bodegas", "stock_bodegas_frontera", "stock_autopartes",
+        "seguimiento_curifor_nacional"}
     assert all(cat[c]["frecuencia_max"] == 5 and cat[c]["al_vencer_fijo"] == "frena"
                for c in ("stock_bodegas", "stock_bodegas_frontera", "seguimiento_curifor_nacional"))
     assert all(d["efecto_si_falta"] for d in cat.values())

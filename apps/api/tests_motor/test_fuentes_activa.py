@@ -26,6 +26,7 @@ def _leer_stocks():
     anota las filas en `LECTURAS`."""
     fuentes_reales.leer_stock(job._buscar("stock_bodegas"))
     fuentes_reales.leer_stock(job._buscar("stock_bodegas_frontera"))
+    fuentes_reales.leer_stock_autopartes(job._buscar("stock_autopartes"))
 
 
 def _envejecer(ruta, dias_corridos):
@@ -171,6 +172,7 @@ def test_en_prueba_una_obligatoria_que_falta_no_frena(arbol, plataforma, correr)
 def _con_stocks(arbol, n_curifor, n_frontera=10):
     escribir_stock(arbol.archivos["stock_bodegas"], n_curifor)
     escribir_stock(arbol.archivos["stock_bodegas_frontera"], n_frontera)
+    escribir_stock(arbol.archivos["stock_autopartes"], 10)
 
 
 def test_el_stock_con_0_filas_frena(arbol, plataforma, correr):

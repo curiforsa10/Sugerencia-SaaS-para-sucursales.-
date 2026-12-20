@@ -1072,11 +1072,11 @@ def test_las_lecturas_registran_filas_hoja_y_encabezado(tmp_path):
 # --- CLI --probar -------------------------------------------------------------------
 
 
-def test_probar_muestra_13_de_13_y_no_escribe_nada(arbol, capsys):
+def test_probar_muestra_14_de_14_y_no_escribe_nada(arbol, capsys):
     assert cf.main(["--probar"]) == 0
     salida = capsys.readouterr().out
 
-    assert "13 de 13 fuentes que se leen dan lo mismo." in salida
+    assert "14 de 14 fuentes que se leen dan lo mismo." in salida
     assert f"respaldos de venta: {[p.name for p in arbol.ventas]}" in salida
     assert not cf.CACHE.exists() and not cf.CORRIDA_DIR.exists() and not cf.EN_CURSO.exists()
 

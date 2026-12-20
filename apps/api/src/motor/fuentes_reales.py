@@ -138,6 +138,28 @@ def leer_stock(ruta_excel: str | Path) -> pl.DataFrame:
     ])
 
 
+def leer_stock_autopartes(ruta_excel: str | Path) -> pl.DataFrame:
+    """El stock de la empresa Autopartes, con el mismo esquema que `leer_stock`.
+
+    El 19-12-2026 parte del stock de Curifor paso a Autopartes sin moverse de
+    bodega: salieron 86.430 unidades de un Excel y aparecieron 86.965 en el otro.
+    Sin sumarlas, el motor pide comprar lo que ya esta en la estanteria.
+
+    Solo cuentan las bodegas que el motor ya conocia (`STOCK_BODEGA_SUCURSAL`). La
+    bodega nueva "DOC PENDIENTE" no es stock vigente y se va a rebajar
+    (Abastecimiento, 19-12-2026). Lo que queda fuera se informa en el registro,
+    para que una bodega nueva no desaparezca en silencio."""
+    df = leer_stock(ruta_excel).with_columns(
+        pl.col("Producto").str.strip_chars().str.to_uppercase())
+    conocida = pl.col("SucursalID") != STOCK_SUCURSAL_DEFAULT
+    fuera = (df.filter(~conocida).group_by("Bodega")
+             .agg(pl.col("Stock").sum()).sort("Bodega"))
+    for bodega, unidades in fuera.iter_rows():
+        print(f"  stock Autopartes: la bodega {bodega or '(sin nombre)'!r} no cuenta "
+              f"({unidades or 0:,} unidades).")
+    return df.filter(conocida)
+
+
 def _seguimiento_desde_excel(
     nacional_xlsx: str | Path | None,
     importado_xlsx: str | Path | None,
@@ -189,6 +211,7 @@ def cargar_fuentes_reales(
     precios_ford_xlsx: str | Path | None = None,
     precios_gildemeister_xlsx: str | Path | None = None,
     vigentes_ford_xlsx: str | Path | None = None,
+    stock_autopartes_xlsx: str | Path | None = None,
     lista_erp_xlsx: str | Path | None = None,
     fin_mes_cerrado: date | None = None,
     sql_conn=None,
@@ -225,6 +248,15 @@ def cargar_fuentes_reales(
     S = {"Producto": pl.Utf8, "SucursalID": pl.Utf8}
     stock = leer_stock(stock_curifor_xlsx)
     stock_frontera = leer_stock(stock_frontera_xlsx)
+    stock_autopartes = (leer_stock_autopartes(stock_autopartes_xlsx)
+                        if stock_autopartes_xlsx is not None else stock.clear())
+    # El costo de Curifor manda; el de Autopartes solo llena lo que Curifor ya no tiene.
+    costo = pl.concat([
+        stock, stock_autopartes.join(stock.select("Producto"), on="Producto", how="anti"),
+    ]).select(["Producto", pl.col("Costo").cast(pl.Utf8)])
+    stock_solo_curifor = stock
+    # Para el calculo es un solo stock: las mismas bodegas, en dos empresas.
+    stock = pl.concat([stock, stock_autopartes])
 
     def _snapshot(nombre: str, **kw) -> pl.DataFrame | None:
         """Snapshot congelado del BI, si todavía está. Es solo un respaldo: las
@@ -238,12 +270,15 @@ def cargar_fuentes_reales(
         "stock_frontera": stock_frontera.select(["Producto", "SucursalID", "Stock"]),
         # Con la bodega y la empresa: el pipeline no las usa (agrega por sucursal),
         # pero la plataforma publica este desglose en la ficha del catalogo.
-        "stock_bodegas": stock.select(["Producto", "Bodega", "SucursalID", "Stock"]),
+        "stock_bodegas": stock_solo_curifor.select(["Producto", "Bodega", "SucursalID", "Stock"]),
+        "stock_bodegas_autopartes": stock_autopartes.select(
+            ["Producto", "Bodega", "SucursalID", "Stock"]
+        ),
         "stock_bodegas_frontera": stock_frontera.select(
             ["Producto", "Bodega", "SucursalID", "Stock"]
         ),
-        # Costo: del Excel de stock Curifor (columna Costo, como el modelo).
-        "costo": stock.select(["Producto", pl.col("Costo").cast(pl.Utf8)]),
+        # Costo: del Excel de stock (columna Costo, como el modelo).
+        "costo": costo,
         # 'Dim Sucursal' es una DATATABLE escrita a mano dentro del modelo: no viene
         # de ninguna fuente, asi que vive en el codigo y no necesita snapshot.
         "dim_sucursal": dim.dim_sucursal(),

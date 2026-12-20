@@ -309,6 +309,8 @@ def construir_csv(hoy: date | None = None) -> Path:
     fuentes = fuentes_reales.cargar_fuentes_reales(
         stock_curifor_xlsx=_buscar("stock_bodegas"),
         stock_frontera_xlsx=_buscar("stock_bodegas_frontera"),
+        # Obligatorio: sin el, el motor pide comprar lo que esta en Autopartes.
+        stock_autopartes_xlsx=_buscar("stock_autopartes"),
         snapshot_dir=SNAPSHOT_DIR,
         seguimiento_nacional_xlsx=_buscar("seguimiento_curifor_nacional", obligatorio=False),
         seguimiento_importado_xlsx=_buscar("seguimiento_curifor_importado", obligatorio=False),
@@ -357,11 +359,15 @@ def construir_csv(hoy: date | None = None) -> Path:
 
 
 def _guardar_stock_unificado(fuentes: dict) -> Path | None:
-    """Escribe el stock por producto x bodega de las dos empresas, con su origen."""
+    """Escribe el stock por producto x bodega de las tres empresas, con su origen.
+
+    La plataforma separa solo FRONTERA: lo de AUTOPARTES cuenta junto a lo de
+    Curifor en la lista de precios, como antes de que se separaran."""
     import polars as pl
 
     partes = []
-    for clave, origen in (("stock_bodegas", "CURIFOR"), ("stock_bodegas_frontera", "FRONTERA")):
+    for clave, origen in (("stock_bodegas", "CURIFOR"), ("stock_bodegas_autopartes", "AUTOPARTES"),
+                          ("stock_bodegas_frontera", "FRONTERA")):
         df = fuentes.get(clave)
         if df is None or df.is_empty():
             continue
@@ -1379,7 +1385,9 @@ def publicar_altas_desde_stock() -> dict | None:
     repuesto, con stock, con rubro en la politica y no sacado a mano. A los que
     ya estan les deja el precio ERP al dia.
 
-    Solo el stock de Curifor: la lista de precios es de Curifor.
+    Solo el stock de Curifor: la lista de precios es de Curifor. El de Autopartes
+    no entra porque casi todo viene con precio de venta 0 (9.726 de 12.442 filas
+    el 19-12-2026) y pisaria el precio ERP.
     """
     from ..motor import fuentes as _fuentes
 
@@ -1799,6 +1807,7 @@ def _enviar_una_vez(csv_path: Path, oficial: bool = False) -> dict:
 FRESCURA_DIAS = {
     "stock_bodegas": 2,
     "stock_bodegas_frontera": 2,
+    "stock_autopartes": 2,
     "seguimiento_curifor_nacional": 2,
     "seguimiento_curifor_importado": 7,
     "seguimiento_frontera": 7,

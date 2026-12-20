@@ -96,12 +96,12 @@ MODOS = ("sin_configurar", "prueba", "activa")
 MODOS_FUENTE = ("archivo_exacto", "mas_reciente", "por_descarte")
 TIPOS_CARPETA = ("onedrive", "sharepoint")
 
-# Los dos stocks y el seguimiento nacional cambian todos los dias y su tamano casi
+# Los tres stocks y el seguimiento nacional cambian todos los dias y su tamano casi
 # no se mueve: si llegan vacios o con menos del 60 % de las filas de la corrida
 # anterior, el archivo se exporto a medias. Ventas y los archivos manuales cambian
 # de tamano en forma legitima y quedan fuera.
 FUENTES_CON_GUARDA_DE_FILAS = ("stock_bodegas", "stock_bodegas_frontera",
-                               "seguimiento_curifor_nacional")
+                               "stock_autopartes", "seguimiento_curifor_nacional")
 FRACCION_MINIMA_DE_FILAS = 0.6
 
 # Atributos de archivo de Windows que pone OneDrive (Archivos a peticion).
@@ -179,6 +179,11 @@ _CATALOGO: dict[str, dict] = {
         nombre="Stock bodegas Frontera", uso="lee", requerida=True, obligatoria=True,
         frecuencia_max=5, al_vencer_fijo="frena",
         efecto_si_falta="Sin el stock de Frontera el motor no calcula."),
+    "stock_autopartes": dict(
+        nombre="Stock Autopartes", uso="lee", requerida=True, obligatoria=True,
+        frecuencia_max=5, al_vencer_fijo="frena",
+        efecto_si_falta=("Sin el stock de Autopartes el motor no calcula: pediría "
+                         "comprar lo que ya está en esas bodegas.")),
     "seguimiento_curifor_nacional": dict(
         nombre="Seguimiento de compras nacional", uso="lee", obligatoria=True,
         frecuencia_max=5, al_vencer_fijo="frena",

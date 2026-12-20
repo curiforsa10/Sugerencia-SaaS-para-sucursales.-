@@ -87,7 +87,7 @@ CRUDOS_DIR = CRUDOS_DIRS[0]
 
 # Carpetas que se leen SOLO para estas dos fuentes. Ver `archivos_de_stock`.
 STOCK_DIRS = _carpetas_de("MOTOR_STOCK_DIR")
-FUENTES_DE_STOCK = ("stock_bodegas", "stock_bodegas_frontera")
+FUENTES_DE_STOCK = ("stock_bodegas", "stock_bodegas_frontera", "stock_autopartes")
 
 _EXT = (".xlsx", ".xlsm", ".csv")
 
@@ -112,8 +112,11 @@ FUENTES: dict[str, FuenteSpec] = {
         excluye=["*stock*", "*seguimiento*"],
     ),
     # Stock por bodega Curifor y Frontera (Abastecimiento-DataBI). Header directo.
-    "stock_bodegas": FuenteSpec(["*stock*bodega*"], excluye=["*frontera*"]),
+    "stock_bodegas": FuenteSpec(["*stock*bodega*"], excluye=["*frontera*", "*autoparte*"]),
     "stock_bodegas_frontera": FuenteSpec(["*stock*frontera*", "*stock*bodegas*frontera*"]),
+    # Desde el 19-12-2026 parte del stock de Curifor vive en la empresa Autopartes,
+    # en las mismas bodegas. Se suma al de Curifor (`fuentes_reales.leer_stock_autopartes`).
+    "stock_autopartes": FuenteSpec(["*stock*autoparte*"], excluye=["*frontera*"]),
     # Seguimiento de compras: título en fila 0, encabezados en fila 1.
     "seguimiento_curifor_nacional": FuenteSpec(
         ["*seguimiento*"], excluye=["*importado*", "*frontera*"], header_row=1

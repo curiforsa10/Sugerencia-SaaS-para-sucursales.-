@@ -92,6 +92,7 @@ def arbol(tmp_path, monkeypatch):
     archivos = {
         "stock_bodegas": crudos / "stock" / "STOCK_BODEGAS_CURIFOR.xlsx",
         "stock_bodegas_frontera": crudos / "stock" / "stock_frontera.xlsx",
+        "stock_autopartes": crudos / "stock" / "stock_autopartes.xlsx",
         "seguimiento_curifor_nacional": seg / "seguimiento_compras_nacional.xlsx",
         "seguimiento_curifor_importado": seg / "seguimiento_compras_importado.xlsx",
         "seguimiento_frontera": seg / "seguimiento_compras_frontera.xlsx",
