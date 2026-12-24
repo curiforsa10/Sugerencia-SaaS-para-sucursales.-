@@ -1207,12 +1207,17 @@ def _guardar_recepciones(hoy=None) -> Path | None:
     importado. La sucursal se asigna con los mismos mapas que el transito; el
     importado casi nunca la trae y va como DESCONOCIDO, que la plataforma cuenta
     solo para la fecha de la empresa.
+
+    No cuenta lo que llega desde una empresa hermana (`P.RUTS_EMPRESAS_HERMANAS`): es
+    un traspaso, y taparia la fecha en que el repuesto llego de verdad. Lo que llego
+    de cualquier otro proveedor sigue contando, aunque sea mas antiguo.
     """
     from datetime import date as _date, timedelta as _timedelta
 
     import polars as pl
 
     from ..motor import lectores_excel as lx
+    from ..motor import parametros as P
     from ..motor.conectores import sql_flexline as sf
 
     hoy = hoy or _date.today()
@@ -1237,6 +1242,11 @@ def _guardar_recepciones(hoy=None) -> Path | None:
             continue
         if df.is_empty() or "FechaPE" not in df.columns:
             continue
+        # Solo el nacional trae el RUT, y es donde se le compra a la empresa hermana.
+        if "RutProveedor" in df.columns:
+            rut = (pl.col("RutProveedor").cast(pl.Utf8).str.replace_all(r"[.\s]", "")
+                   .str.to_uppercase())
+            df = df.filter(~rut.is_in(P.RUTS_EMPRESAS_HERMANAS).fill_null(False))
         suc = (pl.col(col).replace_strict(mapa, default=sf.SUCURSAL_ID_DEFAULT)
                if col in df.columns else pl.lit(sf.SUCURSAL_ID_DEFAULT))
         partes.append(df.select(

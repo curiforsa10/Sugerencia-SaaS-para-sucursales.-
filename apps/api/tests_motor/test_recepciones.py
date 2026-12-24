@@ -76,3 +76,17 @@ def test_suman_los_tres_seguimientos_y_el_importado_va_sin_sucursal(monkeypatch,
 
 def test_sin_seguimientos_no_escribe_nada(monkeypatch, tmp_path):
     assert _correr(monkeypatch, tmp_path, None) == []
+
+
+def test_lo_que_llega_de_la_empresa_hermana_no_cuenta(monkeypatch, tmp_path):
+    """Autopartes (76637383-6) le traspasa stock a Curifor: no es una llegada de
+    mercaderia. Queda la fecha del proveedor de verdad (Abastecimiento, 24-12-2026)."""
+    df = _df([
+        ("19 A", "SUC070", _d(90)),   # proveedor externo: esta es la que vale
+        ("19 A", "SUC070", _d(1)),    # traspaso desde Autopartes
+        ("19 B", "SUC070", _d(1)),    # solo ha llegado desde Autopartes
+        ("19 C", "SUC070", _d(2)),    # sin RUT: cuenta
+    ]).with_columns(pl.Series("RutProveedor", ["96504550-3", "76.637.383-6 ", "76637383-6", None]))
+    assert _correr(monkeypatch, tmp_path, df) == [
+        ("19 A", "LINDEROS", _d(90).isoformat()),
+        ("19 C", "LINDEROS", _d(2).isoformat())]

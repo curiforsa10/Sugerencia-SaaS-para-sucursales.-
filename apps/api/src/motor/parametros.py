@@ -39,6 +39,11 @@ ML_FULL_TIPO_VENTA = "VTA ML"
 # Sucursales que solo se abastecen desde el CD, sea cual sea su clase.
 SUCURSALES_SOLO_CD = (SUCURSAL_ML_FULL,)
 
+# Empresas hermanas que le venden a Curifor: su factura es un traspaso de stock dentro
+# del grupo, no una llegada de mercaderia. No cuentan para la ultima recepcion
+# (Abastecimiento, 24-12-2026). Autopartes y Servicios S.A. empezo el 21-12-2026.
+RUTS_EMPRESAS_HERMANAS = ("76637383-6",)
+
 # Productos/conceptos no comprables excluidos de la demanda.
 PRODUCTOS_EXCLUIDOS = {
     "D&P REPTO-TALLER(T)", "D&P REPTO-TALLER(R)", "MEC INSUMOS-PESADOS",
